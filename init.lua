@@ -458,6 +458,9 @@ do
   vim.pack.add { gh 'folke/todo-comments.nvim' }
   require('todo-comments').setup { signs = false }
 
+  -- Git wrapper (:Git, :Gedit, :Gdiffsplit, ...)
+  vim.pack.add { gh 'tpope/vim-fugitive' }
+
   -- [[ mini.nvim ]]
   --  A collection of various small independent plugins/modules
   vim.pack.add { gh 'nvim-mini/mini.nvim' }
@@ -685,6 +688,15 @@ do
   vim.api.nvim_create_autocmd('LspAttach', {
     group = vim.api.nvim_create_augroup('kickstart-lsp-attach', { clear = true }),
     callback = function(event)
+      -- Bail out on fugitive git-object buffers (:Gedit other-branch:file).
+      -- Their fugitive:// URI isn't a real file:// path, so clangd rejects every
+      -- request with -32602. We just want a read-only view, so detach and stop here
+      -- before any keymaps/highlight handlers get wired up.
+      if vim.api.nvim_buf_get_name(event.buf):match '^fugitive://' then
+        vim.schedule(function() vim.lsp.buf_detach_client(event.buf, event.data.client_id) end)
+        return
+      end
+
       -- NOTE: Remember that Lua is a real programming language, and as such it is possible
       -- to define small helper and utility functions so you don't have to repeat yourself.
       --
