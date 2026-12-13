@@ -171,6 +171,21 @@ do
   -- instead raise a dialog asking if you wish to save the current file(s)
   -- See `:help 'confirm'`
   vim.o.confirm = true
+
+  -- [[ Use Git Bash as the shell on Windows ]]
+  -- Without this, :!, :read !, :terminal etc. use cmd.exe.
+  -- The four settings below must be changed together — mixing bash with
+  -- cmd.exe's default flag/quote settings causes "command not found" (exit 127)
+  -- and quoting errors. See :verbose set shell? to check what set these.
+  if vim.fn.has 'win32' == 1 then
+    vim.o.shell = 'bash.exe' -- which shell to spawn (bare name = relies on PATH;
+    --   use full path 'C:\\Program Files\\Git\\usr\\bin\\bash.exe' to be PATH-independent)
+    vim.o.shellcmdflag = '-c' -- flag that tells the shell "run this command" (bash uses -c, NOT cmd's /s /c)
+    vim.o.shellquote = '' -- no extra quoting around the command
+    vim.o.shellxquote = '' -- clear cmd.exe's default '"' which otherwise wraps the whole command in quotes
+    --   (that default makes bash see "git --version" as one command name → not found)
+    vim.o.shellslash = true -- use / in shell paths so bash doesn't choke on \ in temp files
+  end
 end
 
 -- ============================================================
